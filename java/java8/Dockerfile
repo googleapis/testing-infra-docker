@@ -12,13 +12,13 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-# openjdk:8-jdk as of January 23th, 2025
-FROM us-docker.pkg.dev/artifact-foundry-prod/docker-3p-trusted/openjdk@sha256:3af2ac94130765b73fc8f1b42ffc04f77996ed8210c297fcfa28ca880ff0a217
+# eclipse-temurin:8-jdk-noble (8u492-b09-jdk-noble)
+FROM us-docker.pkg.dev/artifact-foundry-prod/docker-3p-trusted/eclipse-temurin@sha256:dcb6d6f7a1e9414b1eaa6dc0e239f990a2689e14240ee3d74bf2afad82753df5
 
 # TODO(suztomo): Update this to source them from Airlock
 RUN apt-get update && \
     apt-get -y upgrade && \
-    apt-get install -y --no-install-recommends libxml2-utils apt-transport-https ca-certificates gnupg zip unzip && \
+    apt-get install -y --no-install-recommends git libxml2-utils apt-transport-https ca-certificates gnupg zip unzip && \
     rm -rf /var/cache/apt
 
 ENV MAVEN_HOME=/usr/share/maven
@@ -33,10 +33,10 @@ RUN wget -q https://services.gradle.org/distributions/gradle-4.9-bin.zip -O /tmp
 
 ENV PATH $PATH:${MAVEN_HOME}/bin:/usr/local/lib/gradle/gradle-4.9/bin
 
-# Install gcloud SDK
+# Install gcloud CLI
 RUN echo "deb [signed-by=/usr/share/keyrings/cloud.google.gpg] http://packages.cloud.google.com/apt cloud-sdk main" | tee -a /etc/apt/sources.list.d/google-cloud-sdk.list && \
     curl https://packages.cloud.google.com/apt/doc/apt-key.gpg | gpg --dearmor -o /usr/share/keyrings/cloud.google.gpg && apt-get update -y && \
-    apt-get install google-cloud-sdk -y
+    apt-get install google-cloud-cli -y
 
 # Install google-play-services version 1
 RUN mkdir -p /tmp/playservices && \
@@ -81,8 +81,8 @@ RUN apt-get update && apt-get install -y \
         gnupg-agent \
         lsb-release \
         software-properties-common && \
-    curl -fsSL https://download.docker.com/linux/debian/gpg | gpg --dearmor -o /usr/share/keyrings/docker-archive-keyring.gpg && \
-    echo "deb [arch=amd64 signed-by=/usr/share/keyrings/docker-archive-keyring.gpg] https://download.docker.com/linux/debian $(lsb_release -cs) stable" | tee /etc/apt/sources.list.d/docker.list && \
+    curl -fsSL https://download.docker.com/linux/ubuntu/gpg | gpg --dearmor -o /usr/share/keyrings/docker-archive-keyring.gpg && \
+    echo "deb [arch=amd64 signed-by=/usr/share/keyrings/docker-archive-keyring.gpg] https://download.docker.com/linux/ubuntu $(lsb_release -cs) stable" | tee /etc/apt/sources.list.d/docker.list && \
     apt-get update && \
     apt-get install -y docker-ce docker-ce-cli containerd.io
 
@@ -101,7 +101,7 @@ RUN apt-get -y install xmlstarlet
 # (requiring Java 11+). Still we target Java 8 for the compiled class files.
 RUN apt-get install -y openjdk-11-jdk
 # JDK 11 is used only when explicitly selected in the build file
-ENV JAVA8_HOME=/usr/local/openjdk-8
+ENV JAVA8_HOME=/opt/java/openjdk
 ENV JAVA11_HOME=/usr/lib/jvm/java-11-openjdk-amd64
 
 WORKDIR /workspace

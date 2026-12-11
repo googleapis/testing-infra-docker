@@ -16,8 +16,8 @@
 # The file is copied by the previous step in Cloud Build yaml file
 # INCLUDE+ Dockerfile.ubuntu-bookworm.airlock
 
-# openjdk:8-jdk as of January 23th, 2025
-FROM us-docker.pkg.dev/artifact-foundry-prod/docker-3p-trusted/openjdk@sha256:3af2ac94130765b73fc8f1b42ffc04f77996ed8210c297fcfa28ca880ff0a217 as mybootstrap
+# eclipse-temurin:8-jdk-noble (8u492-b09-jdk-noble)
+FROM us-docker.pkg.dev/artifact-foundry-prod/docker-3p-trusted/eclipse-temurin@sha256:dcb6d6f7a1e9414b1eaa6dc0e239f990a2689e14240ee3d74bf2afad82753df5 AS mybootstrap
 
 RUN apt-get update && \
     apt-get install --no-install-recommends -y --allow-change-held-packages \
@@ -36,13 +36,12 @@ RUN rm -f /etc/apt/sources.list.d/* /etc/apt/sources.list
 ARG GOOGLE_APPLICATION_CREDENTIALS
 
 # You can override the repository URL with:
-# --build-arg="APT_REPO=ar+https://us-apt.pkg.dev/remote/artifact-foundry-prod/debian-3p-remote-bullseye bullseye main" .
-# This is convinient when you want to pass a special Airlock repository
+# --build-arg="APT_REPO=ar+https://us-apt.pkg.dev/remote/artifact-foundry-prod/ubuntu-3p-remote-noble noble main" .
+# This is convenient when you want to pass a special Airlock repository
 # that initiates software package imports.
-ARG APT_REPO="ar+https://us-apt.pkg.dev/projects/artifact-foundry-prod standard-debian-bullseye-3p-l1 main"
+ARG APT_REPO="ar+https://us-apt.pkg.dev/projects/artifact-foundry-prod standard-ubuntu-noble-3p-l1 main"
 
-# The container image is "bullseye". So use matching configuration from:
-# go/airlock/howto_debian?DEBIAN_REPOSITORY=bullseye&APT_REPOSITORY=bullseye-3p-l1#apt-debian-standard-repositories
+# The container image is Ubuntu "noble". Use matching Airlock configuration.
 RUN --mount=type=secret,id=credentials \
     echo "deb [signed-by=/usr/share/keyrings/cloud-google-bootstrap.gpg] ${APT_REPO}" | \
     tee -a  /etc/apt/sources.list.d/artifact-registry.list && \
@@ -50,11 +49,9 @@ RUN --mount=type=secret,id=credentials \
     apt-get install -y ca-certificates
 
 RUN --mount=type=secret,id=credentials \
-    apt install -y python3.9 python3-pip
+    apt install -y python3 python3-pip python3-setuptools
 
 RUN python3 --version
-# Install python setuptools
-RUN python3 -m pip install setuptools
 
 # Everything after this is for your image, if you build FROM a base image with Airlock already configured
 RUN --mount=type=secret,id=credentials \
@@ -77,16 +74,16 @@ RUN --mount=type=secret,id=credentials \
 RUN --mount=type=secret,id=credentials \
     apt-get install -y openjdk-11-jdk
 # JDK 11 is used only when explicitly selected in the build file
-ENV JAVA8_HOME=/usr/local/openjdk-8
+ENV JAVA8_HOME=/opt/java/openjdk
 ENV JAVA11_HOME=/usr/lib/jvm/java-11-openjdk-amd64
 
 # TODO(b/390675031) The following packages are still downloading outside Airlock
 
-# Install gcloud SDK
+# Install gcloud CLI
 RUN --mount=type=secret,id=credentials \
     echo "deb [signed-by=/usr/share/keyrings/cloud.google.gpg] http://packages.cloud.google.com/apt cloud-sdk main" | tee -a /etc/apt/sources.list.d/google-cloud-sdk.list && \
     curl https://packages.cloud.google.com/apt/doc/apt-key.gpg | gpg --dearmor -o /usr/share/keyrings/cloud.google.gpg && apt-get update -y && \
-    apt install -y google-cloud-sdk
+    apt install -y google-cloud-cli
 
 # Adding the package path to local
 ENV PATH $PATH:/usr/local/gcloud/google-cloud-sdk/bin
