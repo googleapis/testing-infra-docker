@@ -92,10 +92,16 @@ RUN apt-get update \
       xz-utils \
       zlib1g-dev \
       jq \
+      libasound2t64 \
       libatk-bridge2.0-0 \
+      libcups2t64 \
       libdrm-dev \
       libgbm-dev \
+      libxcomposite1 \
+      libxdamage1 \
+      libxfixes3 \
       libxkbcommon-dev \
+      libxrandr2 \
     && apt-get -y autoremove \
     && apt-get -y autoclean
 
